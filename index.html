@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LaptopRent - Management System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #f0f2f5; color: #333; }
+        
+        /* Navbar */
+        header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 15px 5%; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .logo { font-style: italic; font-weight: bold; font-size: 22px; color: #2563eb; }
+        
+        /* Tab Navigation */
+        .nav-tabs { display: flex; background: #fff; justify-content: center; padding: 10px 0; border-bottom: 1px solid #ddd; }
+        .tab-link { 
+            padding: 10px 20px; cursor: pointer; font-weight: bold; color: #64748b; 
+            border-bottom: 3px solid transparent; transition: 0.3s;
+        }
+        .tab-link.active { color: #2563eb; border-bottom: 3px solid #2563eb; }
+
+        .content-section { display: none; padding: 30px 5%; }
+        .content-section.active { display: block; }
+
+        /* User View: Katalog */
+        .grid-container { 
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; 
+        }
+        .card { background: #fff; border-radius: 15px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .img-box { width: 100%; height: 160px; background: #eee; border-radius: 12px; margin-bottom: 15px; overflow: hidden; }
+        .img-box img { width: 100%; height: 100%; object-fit: cover; }
+        .btn-sewa { 
+            width: 100%; background: #2563eb; color: #fff; border: none; 
+            padding: 10px; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 10px;
+        }
+        .btn-sewa:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+        /* Admin View: Dashboard */
+        .admin-dashboard { background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+        .search-box { padding: 10px; border: 1px solid #ddd; border-radius: 8px; width: 300px; outline: none; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8fafc; padding: 15px; text-align: left; color: #64748b; font-size: 13px; }
+        td { padding: 15px; border-bottom: 1px solid #f1f5f9; font-size: 14px; }
+        
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+        .bg-success { background: #dcfce7; color: #15803d; }
+        .bg-danger { background: #fee2e2; color: #b91c1c; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">LaptopRent</div>
+        <div style="text-align: right;">
+            <div style="font-weight: bold; font-size: 14px;">MUKHLISIN</div>
+            <span style="font-size: 11px; color: #ef4444; font-weight: bold; cursor: pointer;">LOGOUT</span>
+        </div>
+    </header>
+
+    <!-- Tab Menu untuk akses Admin/User -->
+    <nav class="nav-tabs">
+        <div class="tab-link active" onclick="openTab('user-page')">KATALOG USER</div>
+        <div class="tab-link" onclick="openTab('admin-page')">ADMIN DASHBOARD</div>
+    </nav>
+
+    <!-- HALAMAN USER -->
+    <section id="user-page" class="content-section active">
+        <div class="grid-container" id="laptop-grid"></div>
+    </section>
+
+    <!-- HALAMAN ADMIN (Admin Panel) -->
+    <section id="admin-page" class="content-section">
+        <div class="admin-dashboard">
+            <div class="admin-header">
+                <h2>Admin Dashboard: Pantau & Lacak</h2>
+                <input type="text" id="adminSearch" class="search-box" placeholder="Lacak unit (Nama/ID)..." onkeyup="lacakAdmin()">
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID UNIT</th>
+                        <th>NAMA LAPTOP</th>
+                        <th>STATUS</th>
+                        <th>HARGA /HARI</th>
+                        <th>AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-table-body"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <script>
+        // Database Laptop (Single Source of Truth)
+        let laptops = [
+            { id: "LPT-01", name: "ROG STRIX G15 #1", specs: "RTX 4060, Ryzen 9", price: 280000, status: "Tersedia", img: "https://images.unsplash.com/photo-1611078489935-0cb964de46d6?q=80&w=500" },
+            { id: "LPT-02", name: "THINKPAD CARBON #2", specs: "i7-12th, Carbon Body", price: 150000, status: "Tersedia", img: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?q=80&w=500" },
+            { id: "LPT-03", name: "ZENBOOK PRO #3", specs: "OLED 4K, i5-12th", price: 180000, status: "Disewa", img: "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?q=80&w=500" },
+            { id: "LPT-04", name: "HP VICTUS #4", specs: "GTX 1650, Ryzen 5", price: 125000, status: "Tersedia", img: "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?q=80&w=500" }
+        ];
+
+        // Navigasi Tab
+        function openTab(tabName) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.currentTarget.classList.add('active');
+            renderAll();
+        }
+
+        function renderAll(filter = "") {
+            const grid = document.getElementById('laptop-grid');
+            const table = document.getElementById('admin-table-body');
+            grid.innerHTML = '';
+            table.innerHTML = '';
+
+            laptops.forEach((lp, index) => {
+                const match = lp.name.toLowerCase().includes(filter.toLowerCase()) || lp.id.toLowerCase().includes(filter.toLowerCase());
+                if (!match) return;
+
+                // Render ke Katalog User
+                grid.innerHTML += `
+                    <div class="card">
+                        <div class="img-box"><img src="${lp.img}"></div>
+                        <h4 style="font-size:15px">${lp.name}</h4>
+                        <p style="font-size:11px; color:gray">${lp.specs}</p>
+                        <div style="margin-top:10px; font-weight:bold; color:#2563eb">Rp ${lp.price.toLocaleString()}</div>
+                        <button class="btn-sewa" ${lp.status === 'Disewa' ? 'disabled' : ''} onclick="sewaLaptop(${index})">
+                            ${lp.status === 'Tersedia' ? 'SEWA SEKARANG' : 'SUDAH DISEWA'}
+                        </button>
+                    </div>
+                `;
+
+                // Render ke Admin Dashboard
+                const badgeStyle = lp.status === 'Tersedia' ? 'bg-success' : 'bg-danger';
+                table.innerHTML += `
+                    <tr>
+                        <td><strong>#${lp.id}</strong></td>
+                        <td>${lp.name}</td>
+                        <td><span class="badge ${badgeStyle}">${lp.status}</span></td>
+                        <td>Rp ${lp.price.toLocaleString()}</td>
+                        <td>
+                            <button onclick="resetStatus(${index})" style="font-size:11px; cursor:pointer; padding:5px; border-radius:5px; border:1px solid #ddd;">Reset Status</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function sewaLaptop(index) {
+            laptops[index].status = "Disewa";
+            alert("Berhasil! Unit " + laptops[index].name + " kini berstatus Disewa.");
+            renderAll();
+        }
+
+        function resetStatus(index) {
+            laptops[index].status = "Tersedia";
+            renderAll();
+        }
+
+        function lacakAdmin() {
+            const val = document.getElementById('adminSearch').value;
+            renderAll(val);
+        }
+
+        window.onload = () => renderAll();
+    </script>
+</body>
+</html>
